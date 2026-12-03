@@ -1,17 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { useDebounce } from 'use-debounce';
 
-// Listings component: fetches listings based on an optional search query.
-function Listings({ query }) {
+// component to fetch listings with optional filters
+function Listings({ filters }) {
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    const url = query
-      ? `/listings?q=${encodeURIComponent(query)}`
-      : '/listings';
-
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([k, v]) => {
+      if (v !== '' && v !== null && v !== undefined) {
+        params.append(k, v);
+      }
+    });
+    const url = params.toString() ? `/listings?${params.toString()}` : '/listings';
     setLoading(true);
     fetch(url)
       .then((r) => {
@@ -21,7 +24,7 @@ function Listings({ query }) {
       .then(setListings)
       .catch(setError)
       .finally(() => setLoading(false));
-  }, [query]);
+  }, [filters]);
 
   if (loading) return <p>Loading listings…</p>;
   if (error) return <p>Error loading listings: {error.message}</p>;
@@ -33,7 +36,7 @@ function Listings({ query }) {
           <strong>{l.address}</strong> — <em>{l.city}, {l.state}</em>
           <br />
           Price: ${l.price.toLocaleString()} | {l.bedrooms}br / {l.bathrooms}ba | {l.sqft} sqft
-          <br />
+           <br />
           <small>{l.description}</small>
         </li>
       ))}
@@ -51,26 +54,78 @@ function App() {
       .catch(() => setStatus('error'));
   }, []);
 
-  /* Search */
-  const [searchText, setSearchText] = useState('');
-  const [debouncedText] = useDebounce(searchText, 300); // 300ms debounce
+  /* Filters state */
+  const [filters, setFilters] = useState({
+    minPrice: '',
+    maxPrice: '',
+    minBedrooms: '',
+    city: '',
+    q: '',
+  });
+  const [debouncedFilters] = useDebounce(filters, 300);
+
+  /* Update listings when debounced filters change */
+  const [listingsProps, setListingsProps] = useState(debouncedFilters);
+  useEffect(() => {
+    setListingsProps(debouncedFilters);
+  }, [debouncedFilters]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFilters((prev) => ({ ...prev, [name]: value }));
+  };
 
   return (
     <div style={{ fontFamily: 'sans-serif', padding: '1rem' }}>
       <h1>Health Status: {status}</h1>
 
-      <div style={{ marginTop: '1rem', marginBottom: '1rem' }}>
+      <h2>Filter Listings</h2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+        <input
+          type="number"
+          name="minPrice"
+          placeholder="Min Price"
+          value={filters.minPrice}
+          onChange={handleChange}
+          style={{ padding: '0.5rem' }} />
+        <input
+          type="number"
+          name="maxPrice"
+          placeholder="Max Price"
+          value={filters.maxPrice}
+          onChange={handleChange}
+          style={{ padding: '0.5rem' }} />
+        <input
+          type="number"
+          name="minBedrooms"
+          placeholder="Min Bedrooms"
+          value={filters.minBedrooms}
+          onChange={handleChange}
+          style={{ padding: '0.5rem' }} />
         <input
           type="text"
-          placeholder="Search description…"
-          value={searchText}
-          onChange={(e) => setSearchText(e.target.value)}
-          style={{ width: '100%', padding: '0.5rem', fontSize: '1rem' }}
-        />
+          name="city"
+          placeholder="City"
+          value={filters.city}
+          onChange={handleChange}
+          style={{ padding: '0.5rem' }} />
+        <input
+          type="text"
+          name="q"
+          placeholder="Search description"
+          value={filters.q}
+          onChange={handleChange}
+          style={{ padding: '0.5rem' }} />
       </div>
-
+      <button
+        onClick={() => setFilters({ minPrice: '', maxPrice: '', minBedrooms: '', city: '', q: '' })}
+        style={{ marginBottom: '1rem', padding: '0.5rem 1rem', cursor: 'pointer' }}
+      >
+        Clear All
+      </button>
+    
       <h2>Listings</h2>
-      <Listings query={debouncedText} />
+      <Listings filters={listingsProps} />
     </div>
   );
 }

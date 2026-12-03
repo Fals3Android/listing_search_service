@@ -1,29 +1,31 @@
+# backend/db.py
 import json
 import sqlite3
 from pathlib import Path
-from typing import List, Dict
+from typing import List, Dict, Any
 
-# Path to the SQLite database file
+# --- Paths -----------------------------------------------------
 DB_PATH = Path(__file__).parent / "listing.db"
-
-# Path to the sample JSON data
-DATA_PATH = Path(__file__).parent / "data" / "sample_listings.json"
+DATA_PATH = Path(__file__).parent / "data" / "sample_listings_heavy.json"
 
 # Table name
 TABLE_NAME = "listings"
 
+# ----------------------------------------------------------------
+# Helper functions
+# ----------------------------------------------------------------
 
-def get_connection():
-    """Return a new sqlite3.Connection to the database.
-    The connection uses row factory so we can get dict-like rows.
+def get_connection() -> sqlite3.Connection:
+    """Return a new sqlite3.Connection.
+    The connection uses Row factory for dict‑like access.
     """
     conn = sqlite3.connect(str(DB_PATH))
     conn.row_factory = sqlite3.Row
     return conn
 
 
-def init_db():
-    """Create the listings table if it doesn't exist."""
+def init_db() -> None:
+    """Create the listings table if it does not exist."""
     conn = get_connection()
     cur = conn.cursor()
     cur.execute(
@@ -51,23 +53,18 @@ def init_db():
     conn.close()
 
 
-def seed_data():
-    """Insert sample listings into the database if the table is empty.
-    The function is idempotent: it only inserts if the table has zero rows.
-    """
+def seed_data() -> None:
+    """Populate the database from the JSON file if it is empty."""
     conn = get_connection()
     cur = conn.cursor()
     cur.execute(f"SELECT COUNT(*) FROM {TABLE_NAME}")
-    count = cur.fetchone()[0]
-    if count > 0:
+    if cur.fetchone()[0] > 0:
         conn.close()
         return  # already seeded
 
     with DATA_PATH.open("r", encoding="utf-8") as f:
-        listings: List[Dict] = json.load(f)
+        listings: List[Dict[str, Any]] = json.load(f)
 
-    # Build an insert statement with placeholders
-    # Build an insert statement with placeholders for all columns
     insert_sql = (
         f"INSERT INTO {TABLE_NAME} (id, source, address, city, state, zip, price, bedrooms, bathrooms, sqft, latitude, longitude, listedDate, status, description) VALUES ({', '.join(['?'] * 15)})"
     )
@@ -97,8 +94,8 @@ def seed_data():
     conn.close()
 
 
-def fetch_all_listings() -> List[Dict]:
-    """Return all listings as a list of dicts."""
+def fetch_all_listings() -> List[Dict[str, Any]]:
+    """Return all listings as a list of dictionaries."""
     conn = get_connection()
     cur = conn.cursor()
     cur.execute(f"SELECT * FROM {TABLE_NAME}")
@@ -107,15 +104,47 @@ def fetch_all_listings() -> List[Dict]:
     return [dict(row) for row in rows]
 
 
-def search_listings(query: str) -> List[Dict]:
-    """Return listings whose description contains *query* (case‑insensitive)."""
+def filter_listings(
+    min_price: float | None = None,
+    max_price: float | None = None,
+    min_bedrooms: int | None = None,
+    city: str | None = None,
+    q: str | None = None,
+) -> List[Dict[str, Any]]:
+    """Return listings filtered by the supplied parameters.
+    All conditions are additive (ANDed together).
+    """
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute(
-        f"SELECT * FROM {TABLE_NAME} WHERE lower(description) LIKE lower(?)",
-        (f"%{query}%",),
-    )
+    conditions: List[str] = []
+    params: List[Any] = []
+
+    if q:
+        conditions.append("lower(description) LIKE lower(?)")
+        params.append(f"%{q}%")
+    if min_price is not None:
+        conditions.append("price >= ?")
+        params.append(min_price)
+    if max_price is not None:
+        conditions.append("price <= ?")
+        params.append(max_price)
+    if min_bedrooms is not None:
+        conditions.append("bedrooms >= ?")
+        params.append(min_bedrooms)
+    if city:
+        conditions.append("city = ?")
+        params.append(city)
+
+    where_clause = " AND ".join(conditions) if conditions else ""
+    sql = f"SELECT * FROM {TABLE_NAME}"
+    if where_clause:
+        sql += f" WHERE {where_clause}"
+
+    cur.execute(sql, tuple(params))
     rows = cur.fetchall()
     conn.close()
     return [dict(row) for row in rows]
 
+# ----------------------------------------------------------------
+# End of module
+# ----------------------------------------------------------------

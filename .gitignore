@@ -38,6 +38,8 @@ frontend/dist/
 frontend/build/
 frontend/.vite*
 frontend/.yarn/cache/
+frontend/src/.*.jsx.swo
+frontend/src/.*.jsx.swp
 
 # Log files
 *.log

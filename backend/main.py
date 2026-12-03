@@ -1,9 +1,8 @@
-from fastapi import FastAPI
-import json
-from pathlib import Path
+from fastapi import FastAPI, Query
+import uvicorn
 
 # Import the helper functions
-from db import init_db, seed_data, fetch_all_listings, search_listings
+from db import init_db, seed_data, filter_listings
 
 app = FastAPI()
 
@@ -20,12 +19,23 @@ async def health():
 
 
 @app.get("/listings")
-async def get_listings(q: str | None = None):
-    if q:
-        return search_listings(q)
-    return fetch_all_listings()
+async def get_listings(
+    min_price: float | None = Query(None, alias="minPrice"),
+    max_price: float | None = Query(None, alias="maxPrice"),
+    min_bedrooms: int | None = Query(None, alias="minBedrooms"),
+    city: str | None = Query(None),
+    q: str | None = Query(None),
+):
+    """Return listings filtered by the supplied parameters.
+    All conditions are additive (ANDed together)."""
+    return filter_listings(
+        min_price=min_price,
+        max_price=max_price,
+        min_bedrooms=min_bedrooms,
+        city=city,
+        q=q,
+    )
 
 
 if __name__ == "__main__":
-    import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=8080, reload=True)
