@@ -35,7 +35,7 @@ function Listings({ filters, page }) {
     <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
       {listings.map(l => (
         <li key={l.id} style={{ marginBottom: '1rem' }}>
-          <strong>{l.address}</strong> — <em>{l.city}, {l.state}</em>
+          <strong>{l.address}</strong> — <em>{l.city}, {l.state} {l.zip}</em>
           <br />
           Price: ${l.price.toLocaleString()} | {l.bedrooms}br / {l.bathrooms}ba | {l.sqft} sqft
           <br />
@@ -76,9 +76,41 @@ function FiltersBar({ filters, onChange, onClear }) {
       />
       <input
         type="number"
+        name="minSqft"
+        placeholder="Min Sqft"
+        value={filters.minSqft}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
+      <input
+        type="number"
+        name="maxSqft"
+        placeholder="Max Sqft"
+        value={filters.maxSqft}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
+      <input
+        type="number"
         name="minBedrooms"
         placeholder="Min Bedrooms"
         value={filters.minBedrooms}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
+      <input
+        type="number"
+        name="minBathrooms"
+        placeholder="Min Bathrooms"
+        value={filters.minBathrooms}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
+      <input
+        type="text"
+        name="state"
+        placeholder="State"
+        value={filters.state}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
       />
@@ -87,6 +119,14 @@ function FiltersBar({ filters, onChange, onClear }) {
         name="city"
         placeholder="City"
         value={filters.city}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
+      <input
+        type="text"
+        name="zip"
+        placeholder="Zip"
+        value={filters.zip}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
       />
@@ -126,8 +166,13 @@ function App() {
   const [filters, setFilters] = useState({
     minPrice: '',
     maxPrice: '',
+    minSqft: '',
+    maxSqft: '',
     minBedrooms: '',
+    minBathroooms: '',
     city: '',
+    state: '',
+    zip: '',
     q: '',
   });
   const [debouncedFilters] = useDebounce(filters, 300);
@@ -185,7 +230,20 @@ function App() {
           <FiltersBar
             filters={filters}
             onChange={setFilters}
-            onClear={() => setFilters({ minPrice: '', maxPrice: '', minBedrooms: '', city: '', q: '' })}
+            onClear={() => setFilters(
+              { 
+                minPrice: '', 
+                maxPrice: '',
+                minSqft: '', 
+                maxSqft: '', 
+                minBedrooms: '', 
+                minBathrooms: '', 
+                city: '', 
+                state: '', 
+                zip: '', 
+                q: '' 
+              }
+            )}
           />
         </div>
       </div>

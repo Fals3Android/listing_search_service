@@ -22,8 +22,13 @@ async def health():
 async def get_listings(
     min_price: float | None = Query(None, alias="minPrice"),
     max_price: float | None = Query(None, alias="maxPrice"),
+    min_sqft: float | None = Query(None, alias="minSqft"),
+    max_sqft: float | None = Query(None, alias="maxSqft"),
     min_bedrooms: int | None = Query(None, alias="minBedrooms"),
+    min_bathrooms: int | None = Query(None, alias="minBathrooms"),
     city: str | None = Query(None),
+    state: str | None = Query(None),
+    zip: str | None = Query(None),
     page: int | None = Query(None),
     q: str | None = Query(None),
 ):
@@ -32,8 +37,13 @@ async def get_listings(
     return filter_listings(
         min_price=min_price,
         max_price=max_price,
+        min_sqft=min_sqft,
+        max_sqft=max_sqft,
         min_bedrooms=min_bedrooms,
+        min_bathrooms=min_bathrooms,
         city=city,
+        state=state,
+        zip=zip,
         q=q,
         page=page,
     )

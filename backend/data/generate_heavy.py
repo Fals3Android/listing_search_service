@@ -13,8 +13,8 @@ with BASE_JSON.open("r", encoding="utf-8") as f:
 
 # Helper pools for random generation
 street_names = ["Main", "Oak", "Pine", "Maple", "Cedar", "Elm", "Washington", "Lake", "Hill", "Willow"]
-city_pool = ["Springfield", "Fairfax", "Reston", "Vienna", "Manassas", "Chantilly"]
-state = "VA"
+city_pool = ["Springfield", "Fairfax", "Reston", "Vienna", "Manassas", "Chantilly", "Paris", "Lowe", "Rutherford"]
+state_pool = ["VA", "WA", "TX", "NY", "AZ"]
 zip_pool = ["22150", "22151", "22030", "20190", "22180", "20110", "20151"]
 status_choices = ["active", "sold", "pending"]
 
@@ -26,6 +26,7 @@ for i in range(1000):
     listing["id"] = f"H{i+1:04d}"
     listing["address"] = f"{random.randint(1,9999)} {random.choice(street_names)} {random.choice(['St', 'Ave', 'Rd', 'Way'])}"
     listing["city"] = random.choice(city_pool)
+    listing["state"] = random.choice(state_pool)
     listing["zip"] = random.choice(zip_pool)
     listing["price"] = random.randint(200000, 800000)
     listing["bedrooms"] = random.randint(1, 5)

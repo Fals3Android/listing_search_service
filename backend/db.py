@@ -110,8 +110,13 @@ def fetch_all_listings() -> List[Dict[str, Any]]:
 def filter_listings(
     min_price: float | None = None,
     max_price: float | None = None,
+    min_sqft: float | None = None,
+    max_sqft: float | None = None,
     min_bedrooms: int | None = None,
+    min_bathrooms: int | None = None,
     city: str | None = None,
+    state: str | None = None,
+    zip: str | None = None,
     q: str | None = None,
     page: int | None = None,
 ) -> List[Dict[str, Any]]:
@@ -132,12 +137,27 @@ def filter_listings(
     if max_price is not None:
         conditions.append("price <= ?")
         params.append(max_price)
+    if min_sqft is not None:
+        conditions.append("sqft >= ?")
+        params.append(min_sqft)
+    if max_sqft is not None:
+        conditions.append("sqft <= ?")
+        params.append(max_sqft)
     if min_bedrooms is not None:
         conditions.append("bedrooms >= ?")
         params.append(min_bedrooms)
+    if min_bathrooms is not None:
+        conditions.append("bathrooms >= ?")
+        params.append(min_bathrooms)
     if city:
         conditions.append("city = ?")
         params.append(city)
+    if state:
+        conditions.append("state = ?")
+        params.append(state)
+    if zip:
+        conditions.append("zip = ?")
+        params.append(zip)
 
     where_clause = " AND ".join(conditions) if conditions else ""
     sql = f"SELECT * FROM {TABLE_NAME}"
@@ -153,7 +173,3 @@ def filter_listings(
     rows = cur.fetchall()
     conn.close()
     return [dict(row) for row in rows]
-
-# ----------------------------------------------------------------
-# End of module
-# ----------------------------------------------------------------
