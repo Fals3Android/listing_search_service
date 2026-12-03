@@ -105,3 +105,17 @@ def fetch_all_listings() -> List[Dict]:
     rows = cur.fetchall()
     conn.close()
     return [dict(row) for row in rows]
+
+
+def search_listings(query: str) -> List[Dict]:
+    """Return listings whose description contains *query* (case‑insensitive)."""
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        f"SELECT * FROM {TABLE_NAME} WHERE lower(description) LIKE lower(?)",
+        (f"%{query}%",),
+    )
+    rows = cur.fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
+

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 # Import the helper functions
-from db import init_db, seed_data, fetch_all_listings
+from db import init_db, seed_data, fetch_all_listings, search_listings
 
 app = FastAPI()
 
@@ -20,8 +20,9 @@ async def health():
 
 
 @app.get("/listings")
-async def get_listings():
-    # Return listings from SQLite
+async def get_listings(q: str | None = None):
+    if q:
+        return search_listings(q)
     return fetch_all_listings()
 
 

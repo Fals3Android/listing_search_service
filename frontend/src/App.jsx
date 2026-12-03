@@ -1,12 +1,19 @@
 import React, { useEffect, useState } from 'react';
+import { useDebounce } from 'use-debounce';
 
-function Listings() {
+// Listings component: fetches listings based on an optional search query.
+function Listings({ query }) {
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetch('/listings')
+    const url = query
+      ? `/listings?q=${encodeURIComponent(query)}`
+      : '/listings';
+
+    setLoading(true);
+    fetch(url)
       .then((r) => {
         if (!r.ok) throw new Error('Network response was not ok');
         return r.json();
@@ -14,7 +21,7 @@ function Listings() {
       .then(setListings)
       .catch(setError)
       .finally(() => setLoading(false));
-  }, []);
+  }, [query]);
 
   if (loading) return <p>Loading listings…</p>;
   if (error) return <p>Error loading listings: {error.message}</p>;
@@ -35,11 +42,35 @@ function Listings() {
 }
 
 function App() {
+  /* Health status */
+  const [status, setStatus] = useState('loading...');
+  useEffect(() => {
+    fetch('/health')
+      .then((r) => r.json())
+      .then((data) => setStatus(data.status))
+      .catch(() => setStatus('error'));
+  }, []);
+
+  /* Search */
+  const [searchText, setSearchText] = useState('');
+  const [debouncedText] = useDebounce(searchText, 300); // 300ms debounce
+
   return (
     <div style={{ fontFamily: 'sans-serif', padding: '1rem' }}>
-      <hr />
+      <h1>Health Status: {status}</h1>
+
+      <div style={{ marginTop: '1rem', marginBottom: '1rem' }}>
+        <input
+          type="text"
+          placeholder="Search description…"
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          style={{ width: '100%', padding: '0.5rem', fontSize: '1rem' }}
+        />
+      </div>
+
       <h2>Listings</h2>
-      <Listings />
+      <Listings query={debouncedText} />
     </div>
   );
 }
