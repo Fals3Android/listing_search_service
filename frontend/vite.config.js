@@ -5,7 +5,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/health': 'http://localhost:8080'
+      '/health': 'http://localhost:8080',
+        '/listings': 'http://localhost:8080'
     },
   },
 });
