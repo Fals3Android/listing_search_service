@@ -1,0 +1,60 @@
+# Root .gitignore
+
+# --- Python -------------------------------------------------
+# Ignore bytecode, compiled files, and virtual environments
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+.env
+*.env
+
+# Pytest cache
+.pytest_cache/
+
+# Distribution / compiled Python
+*.egg-info/
+dist/
+build/
+
+# IDE / editor directories
+.vscode/
+.idea/
+*.suo
+*.ntvs_analysis.dat
+*.sln
+*.swp
+
+# --- Node.js / NPM (frontend) ---------------------------------
+# Node modules & build artifacts
+frontend/node_modules/
+frontend/.npm/
+frontend/.cache/
+frontend/dist/
+frontend/build/
+frontend/.vite*
+frontend/.yarn/cache/
+
+# Log files
+*.log
+
+# Coverage reports
+coverage/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# GitHub Actions cache
+.github/workflows/.cache/
+
+# Poetry lock file for frontend (if using Poetry)
+frontend/poetry.lock
+
+# Misc
+*.tgz
+*.tar.gz
+
+# Added for Vite
+frontend/.vite/
