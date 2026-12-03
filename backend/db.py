@@ -11,6 +11,9 @@ DATA_PATH = Path(__file__).parent / "data" / "sample_listings_heavy.json"
 # Table name
 TABLE_NAME = "listings"
 
+# Constants
+PAGE_SIZE = 25
+
 # ----------------------------------------------------------------
 # Helper functions
 # ----------------------------------------------------------------
@@ -110,6 +113,7 @@ def filter_listings(
     min_bedrooms: int | None = None,
     city: str | None = None,
     q: str | None = None,
+    page: int | None = None,
 ) -> List[Dict[str, Any]]:
     """Return listings filtered by the supplied parameters.
     All conditions are additive (ANDed together).
@@ -139,6 +143,11 @@ def filter_listings(
     sql = f"SELECT * FROM {TABLE_NAME}"
     if where_clause:
         sql += f" WHERE {where_clause}"
+    
+    if page is not None and page > 0:
+        offset = (page - 1) * PAGE_SIZE
+        sql += f" LIMIT {PAGE_SIZE} OFFSET {offset}"
+    
 
     cur.execute(sql, tuple(params))
     rows = cur.fetchall()

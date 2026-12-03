@@ -24,6 +24,7 @@ async def get_listings(
     max_price: float | None = Query(None, alias="maxPrice"),
     min_bedrooms: int | None = Query(None, alias="minBedrooms"),
     city: str | None = Query(None),
+    page: int | None = Query(None),
     q: str | None = Query(None),
 ):
     """Return listings filtered by the supplied parameters.
@@ -34,6 +35,7 @@ async def get_listings(
         min_bedrooms=min_bedrooms,
         city=city,
         q=q,
+        page=page,
     )
 
 
