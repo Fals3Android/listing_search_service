@@ -12,15 +12,11 @@ function Listings({ filters, page }) {
 
   useEffect(() => {
     const params = new URLSearchParams();
-
     Object.entries(filters).forEach(([k, v]) => {
       if (v !== '' && v !== null && v !== undefined) params.append(k, v);
     });
-
     if (page && page > 0) params.append('page', page);
-
     const url = params.toString() ? `/listings?${params.toString()}` : '/listings';
-
     setLoading(true);
     fetch(url)
       .then(r => {
@@ -36,7 +32,7 @@ function Listings({ filters, page }) {
   if (error) return <p>Error loading listings: {error.message}</p>;
 
   return (
-    <ul>
+    <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
       {listings.map(l => (
         <li key={l.id} style={{ marginBottom: '1rem' }}>
           <strong>{l.address}</strong> — <em>{l.city}, {l.state}</em>
@@ -47,6 +43,68 @@ function Listings({ filters, page }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * FiltersBar
+ * UI for filter inputs and clear button.
+ */
+function FiltersBar({ filters, onChange, onClear }) {
+  const handleChange = e => {
+    const { name, value } = e.target;
+    onChange(prev => ({ ...prev, [name]: value }));
+  };
+
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(1, 1fr)', gap: '0.75rem' }}>
+      <input
+        type="number"
+        name="minPrice"
+        placeholder="Min Price"
+        value={filters.minPrice}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
+      <input
+        type="number"
+        name="maxPrice"
+        placeholder="Max Price"
+        value={filters.maxPrice}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
+      <input
+        type="number"
+        name="minBedrooms"
+        placeholder="Min Bedrooms"
+        value={filters.minBedrooms}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
+      <input
+        type="text"
+        name="city"
+        placeholder="City"
+        value={filters.city}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
+      <input
+        type="text"
+        name="q"
+        placeholder="Search description"
+        value={filters.q}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
+      <button
+        onClick={() => onClear()}
+        style={{ padding: '0.5rem 1rem', cursor: 'pointer' }}
+      >
+        Clear All
+      </button>
+    </div>
   );
 }
 
@@ -64,7 +122,7 @@ function App() {
       .catch(() => setStatus('error'));
   }, []);
 
-  /* Filter state */
+  /* Filters state */
   const [filters, setFilters] = useState({
     minPrice: '',
     maxPrice: '',
@@ -80,12 +138,6 @@ function App() {
   /* Reset page to 1 when filters change */
   useEffect(() => setPage(1), [debouncedFilters]);
 
-  /* Handle filter changes */
-  const handleChange = e => {
-    const { name, value } = e.target;
-    setFilters(prev => ({ ...prev, [name]: value }));
-  };
-
   /* Pagination controls */
   const handlePrev = () => setPage(p => Math.max(1, p - 1));
   const handleNext = () => setPage(p => p + 1); // no total‑count check
@@ -94,83 +146,48 @@ function App() {
     <div style={{ fontFamily: 'sans-serif', padding: '1rem' }}>
       {/* <h1>Health Status: {status}</h1> */}
 
-      <h2>Filter Listings</h2>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-          gap: '1rem',
-          marginBottom: '1rem',
-        }}
-      >
-        <input
-          type="number"
-          name="minPrice"
-          placeholder="Min Price"
-          value={filters.minPrice}
-          onChange={handleChange}
-          style={{ padding: '0.5rem' }}
-        />
-        <input
-          type="number"
-          name="maxPrice"
-          placeholder="Max Price"
-          value={filters.maxPrice}
-          onChange={handleChange}
-          style={{ padding: '0.5rem' }}
-        />
-        <input
-          type="number"
-          name="minBedrooms"
-          placeholder="Min Bedrooms"
-          value={filters.minBedrooms}
-          onChange={handleChange}
-          style={{ padding: '0.5rem' }}
-        />
-        <input
-          type="text"
-          name="city"
-          placeholder="City"
-          value={filters.city}
-          onChange={handleChange}
-          style={{ padding: '0.5rem' }}
-        />
-        <input
-          type="text"
-          name="q"
-          placeholder="Search description"
-          value={filters.q}
-          onChange={handleChange}
-          style={{ padding: '0.5rem' }}
-        />
-        <button
-          onClick={() =>
-            setFilters({
-              minPrice: '',
-              maxPrice: '',
-              minBedrooms: '',
-              city: '',
-              q: '',
-            })
-          }
-          style={{ marginTop: '0.5rem', padding: '0.5rem 1rem', cursor: 'pointer' }}
-        >
-          Clear All
-        </button>
-      </div>
+      <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
+        {/* Listings column */}
+        <div style={{ flex: 2, overflowY: 'auto', position: 'relative' }}>
+          <Listings filters={debouncedFilters} page={page} />
+          {/* Sticky pagination controls */}
+          <div
+            style={{
+              position: 'fixed',
+              width: '100%',
+              bottom: '0',
+              background: 'none',
+              padding: '0.5rem 0',
+              display: 'flex',
+              justifyContent: 'center',
+              gap: '0.5rem',
+            }}
+          >
+            <button
+              onClick={handlePrev}
+              disabled={page === 1}
+              style={{ padding: '0.5rem 1rem', cursor: 'pointer' }}
+            >
+              Previous
+            </button>
+            <button
+              onClick={handleNext}
+              style={{ padding: '0.5rem 1rem', cursor: 'pointer' }}
+            >
+              Next
+            </button>
+            <h4>Page {page}</h4>
+          </div>
+        </div>
 
-      <h2>Listings (Page {page})</h2>
-      <Listings filters={debouncedFilters} page={page} />
-
-      <div style={{ marginTop: '1rem' }}>
-        <button
-          onClick={handlePrev}
-          disabled={page === 1}
-          style={{ marginRight: '0.5rem' }}
-        >
-          Previous
-        </button>
-        <button onClick={handleNext}>Next</button>
+        {/* Filters column */}
+        <div style={{ flex: 1, minWidth: '250px'}}>
+          <FiltersBar
+            filters={filters}
+            onChange={setFilters}
+            onClear={() => setFilters({ minPrice: '', maxPrice: '', minBedrooms: '', city: '', q: '' })}
+          />
+        </div>
       </div>
     </div>
   );
