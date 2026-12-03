@@ -26,6 +26,9 @@ build/
 *.sln
 *.swp
 
+# files created at runtime
+backend/listing.db
+
 # --- Node.js / NPM (frontend) ---------------------------------
 # Node modules & build artifacts
 frontend/node_modules/

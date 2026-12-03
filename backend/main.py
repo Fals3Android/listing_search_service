@@ -2,18 +2,28 @@ from fastapi import FastAPI
 import json
 from pathlib import Path
 
+# Import the helper functions
+from db import init_db, seed_data, fetch_all_listings
+
 app = FastAPI()
+
+# Startup event to ensure DB exists and seeded
+@app.on_event("startup")
+async def startup_db():
+    init_db()
+    seed_data()
+
 
 @app.get("/health")
 async def health():
     return {"status": "OK"}
 
+
 @app.get("/listings")
 async def get_listings():
-    data_path = Path(__file__).parent / "data" / "sample_listings.json"
-    with data_path.open("r", encoding="utf-8") as f:
-        listings = json.load(f)
-    return listings
+    # Return listings from SQLite
+    return fetch_all_listings()
+
 
 if __name__ == "__main__":
     import uvicorn
