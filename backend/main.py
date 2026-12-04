@@ -1,25 +1,33 @@
 import uvicorn
 
+from contextlib import asynccontextmanager
 from typing import Annotated
 from fastapi import FastAPI, Query
 
 # Import the helper functions
-from db import init_db, seed_data, filter_listings, fetch_page
+from db import init_db, seed_data, filter_listings, fetch_page, purge_expired
 from models.filter_listings import ListingParameters
 from score import score_listings
 
-app = FastAPI()
-
 # Startup event to ensure DB exists and seeded
-@app.on_event("startup")
-async def startup_db():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     init_db()
     seed_data()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 
 @app.get("/health")
 async def health():
     return {"status": "OK"}
+
+
+@app.get("/purge")
+async def purge_expired_cache():
+    purge_expired()
 
 
 @app.get("/listings")

@@ -2,6 +2,7 @@
 import json
 import sqlite3
 import hashlib
+import time
 from pathlib import Path
 from typing import List, Dict, Any
 from models.filter_listings import ListingFilters

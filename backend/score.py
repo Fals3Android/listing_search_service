@@ -1,6 +1,6 @@
 import time
 import math
-from typing import Optional
+from typing import Optional, List
 
 from db import cache_key, check_cache, update_cache_results
 
@@ -17,6 +17,7 @@ def score_listings(params, data):
         "address": params.address,
         "min_price": params.min_price,
         "max_price": params.max_price,
+        "min_sqft": params.min_sqft,
         "max_sqft": params.max_sqft,
         "min_bedrooms": params.min_bedrooms,
         "min_bathrooms": params.min_bathrooms,
@@ -89,7 +90,7 @@ def score_location(p: dict, listing: dict) -> Optional[float]:
 
 
 def score_bedroom(p: dict, listing: dict) -> Optional[float]:
-    want = p.get("min_bedroom")
+    want = p.get("min_bedrooms")
     if want is None:
         return None
     have = listing.get("bedrooms")
@@ -99,7 +100,7 @@ def score_bedroom(p: dict, listing: dict) -> Optional[float]:
 
 
 def score_bathroom(p: dict, listing: dict) -> Optional[float]:
-    want = p.get("min_bathroom")
+    want = p.get("min_bathrooms")
     if want is None:
         return None
     have = listing.get("bathrooms")
