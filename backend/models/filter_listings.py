@@ -8,7 +8,7 @@ class FilterListings(BaseModel):
     min_sqft: int | None = Field(default=None, ge=0)
     max_sqft: int | None = Field(default=None, ge=0)
     min_bedrooms: int | None = Field(default=None, ge=0)
-    min_bathrooms: int | None = Field(default=None, ge=0)
+    min_bathrooms: float | None = Field(default=None, ge=0)
     city: str = ''
     state: str = ''
     zip: str = ''

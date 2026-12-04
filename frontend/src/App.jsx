@@ -44,49 +44,49 @@ function FiltersBar({ filters, onChange, onClear }) {
       />
       <input
         type="number"
-        name="minPrice"
+        name="min_price"
         placeholder="Min Price"
-        value={filters.minPrice}
+        value={filters.min_price}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
       />
       <input
         type="number"
-        name="maxPrice"
+        name="max_price"
         placeholder="Max Price"
-        value={filters.maxPrice}
+        value={filters.max_price}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
       />
       <input
         type="number"
-        name="minSqft"
+        name="min_sqft"
         placeholder="Min Sqft"
-        value={filters.minSqft}
+        value={filters.min_sqft}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
       />
       <input
         type="number"
-        name="maxSqft"
+        name="max_sqft"
         placeholder="Max Sqft"
-        value={filters.maxSqft}
+        value={filters.max_sqft}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
       />
       <input
         type="number"
-        name="minBedrooms"
+        name="min_bedrooms"
         placeholder="Min Bedrooms"
-        value={filters.minBedrooms}
+        value={filters.min_bedrooms}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
       />
       <input
         type="number"
-        name="minBathrooms"
+        name="min_bathrooms"
         placeholder="Min Bathrooms"
-        value={filters.minBathrooms}
+        value={filters.min_bathrooms}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
       />
@@ -145,12 +145,12 @@ function App() {
   /* Filter state */
   const [filters, setFilters] = useState({
     address: '',
-    minPrice: '',
-    maxPrice: '',
-    minSqft: '',
-    maxSqft: '',
-    minBedrooms: '',
-    minBathroooms: '',
+    min_price: '',
+    max_price: '',
+    min_sqft: '',
+    max_sqft: '',
+    min_bedrooms: '',
+    min_bathrooms: '',
     city: '',
     state: '',
     zip: '',
@@ -237,16 +237,17 @@ function App() {
             onChange={setFilters}
             onClear={() => setFilters(
               { 
-                minPrice: '', 
-                maxPrice: '',
-                minSqft: '', 
-                maxSqft: '', 
-                minBedrooms: '', 
-                minBathrooms: '', 
+                min_price: '', 
+                max_price: '',
+                min_sqft: '', 
+                max_sqft: '', 
+                min_bedrooms: '', 
+                min_bathrooms: '', 
                 city: '', 
                 state: '', 
                 zip: '', 
-                q: '' 
+                q: '',
+                status: ''
               }
             )}
           />
