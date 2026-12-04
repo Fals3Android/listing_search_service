@@ -40,6 +40,8 @@ function Listings({ filters, page }) {
           Price: ${l.price.toLocaleString()} | {l.bedrooms}br / {l.bathrooms}ba | {l.sqft} sqft
           <br />
           <small>{l.description}</small>
+          <br/>
+          <small>{l.status}</small>
         </li>
       ))}
     </ul>
@@ -58,6 +60,14 @@ function FiltersBar({ filters, onChange, onClear }) {
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(1, 1fr)', gap: '0.75rem' }}>
+      <input
+        type="text"
+        name="address"
+        placeholder="Search address"
+        value={filters.address}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
       <input
         type="number"
         name="minPrice"
@@ -138,6 +148,14 @@ function FiltersBar({ filters, onChange, onClear }) {
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
       />
+      <input
+        type="text"
+        name="status"
+        placeholder="Search status"
+        value={filters.status}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
       <button
         onClick={() => onClear()}
         style={{ padding: '0.5rem 1rem', cursor: 'pointer' }}
@@ -164,6 +182,7 @@ function App() {
 
   /* Filters state */
   const [filters, setFilters] = useState({
+    address: '',
     minPrice: '',
     maxPrice: '',
     minSqft: '',
@@ -174,6 +193,7 @@ function App() {
     state: '',
     zip: '',
     q: '',
+    status: '',
   });
   const [debouncedFilters] = useDebounce(filters, 300);
 

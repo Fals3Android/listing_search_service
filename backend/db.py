@@ -108,66 +108,59 @@ def fetch_all_listings() -> List[Dict[str, Any]]:
 
 
 def filter_listings(
-    min_price: float | None = None,
-    max_price: float | None = None,
-    min_sqft: float | None = None,
-    max_sqft: float | None = None,
-    min_bedrooms: int | None = None,
-    min_bathrooms: int | None = None,
-    city: str | None = None,
-    state: str | None = None,
-    zip: str | None = None,
-    q: str | None = None,
-    page: int | None = None,
+    input: FilterListings
 ) -> List[Dict[str, Any]]:
-    """Return listings filtered by the supplied parameters.
-    All conditions are additive (ANDed together).
-    """
+    """Return listings filtered by the supplied parameters."""
     conn = get_connection()
     cur = conn.cursor()
     conditions: List[str] = []
     params: List[Any] = []
 
-    if q:
+    if input.address:
+        conditions.append("lower(address) LIKE lower(?)")
+        params.append(f"%{input.address}%")
+    if input.q:
         conditions.append("lower(description) LIKE lower(?)")
-        params.append(f"%{q}%")
-    if min_price is not None:
+        params.append(f"%{input.q}%")
+    if input.min_price is not None:
         conditions.append("price >= ?")
-        params.append(min_price)
-    if max_price is not None:
+        params.append(input.min_price)
+    if input.max_price is not None:
         conditions.append("price <= ?")
-        params.append(max_price)
-    if min_sqft is not None:
+        params.append(input.max_price)
+    if input.min_sqft is not None:
         conditions.append("sqft >= ?")
-        params.append(min_sqft)
-    if max_sqft is not None:
+        params.append(input.min_sqft)
+    if input.max_sqft is not None:
         conditions.append("sqft <= ?")
-        params.append(max_sqft)
-    if min_bedrooms is not None:
+        params.append(input.max_sqft)
+    if input.min_bedrooms is not None:
         conditions.append("bedrooms >= ?")
-        params.append(min_bedrooms)
-    if min_bathrooms is not None:
+        params.append(input.min_bedrooms)
+    if input.min_bathrooms is not None:
         conditions.append("bathrooms >= ?")
-        params.append(min_bathrooms)
-    if city:
+        params.append(input.min_bathrooms)
+    if input.city:
         conditions.append("city = ?")
-        params.append(city)
-    if state:
+        params.append(input.city)
+    if input.state:
         conditions.append("state = ?")
-        params.append(state)
-    if zip:
+        params.append(input.state)
+    if input.zip:
         conditions.append("zip = ?")
-        params.append(zip)
+        params.append(input.zip)
+    if input.status:
+        conditions.append("status = ?")
+        params.append(input.status)
 
     where_clause = " AND ".join(conditions) if conditions else ""
     sql = f"SELECT * FROM {TABLE_NAME}"
     if where_clause:
         sql += f" WHERE {where_clause}"
     
-    if page is not None and page > 0:
-        offset = (page - 1) * PAGE_SIZE
+    if input.page is not None and input.page > 0:
+        offset = (input.page - 1) * PAGE_SIZE
         sql += f" LIMIT {PAGE_SIZE} OFFSET {offset}"
-    
 
     cur.execute(sql, tuple(params))
     rows = cur.fetchall()
