@@ -190,8 +190,6 @@ def filter_listings(
 
 def cache_key(params: dict) -> str:
     p = {k: v for k, v in params.items() if k not in ("page")}
-    if "lat" in p: p["lat"] = round(p["lat"], 3)
-    if "lng" in p: p["lng"] = round(p["lng"], 3)
     if "q" in p: p["q"] = sorted(k.lower() for k in p["q"])
     return hashlib.sha1(json.dumps(p, sort_keys=True).encode()).hexdigest()
 
@@ -203,7 +201,7 @@ def update_cache_results(key, as_of, listings, totals):
         conn.execute("DELETE FROM search_cache WHERE params_hash=?", (key,))
         conn.executemany(
             "INSERT INTO search_results VALUES (?,?,?,?)",
-            ((key, rank, record.get("score", -1), record.get("id")) for rank, record in enumerate(listings)),
+            ((key, rank, record.get("score"), record.get("id")) for rank, record in enumerate(listings)),
         )
         conn.execute(
             "INSERT INTO search_cache VALUES (?,?,?,?)",
@@ -213,18 +211,39 @@ def update_cache_results(key, as_of, listings, totals):
 
 def fetch_page(key: str, page: int, page_size: int):
     conn = get_connection()
-    start = (page - 1) * page_size
-    rows = conn.execute(
-        """
-        SELECT l.*, r.score
-        FROM search_results r
-        JOIN listings l ON l.id = r.listing_id
-        WHERE r.params_hash = ? AND r.rank >= ? AND r.rank < ?
-        ORDER BY r.rank
-        """,
-        (key, start, start + page_size),
-    ).fetchall()
-    return [dict(r) for r in rows]
+    try:
+        start = (page - 1) * page_size
+
+        total = conn.execute(
+            """
+            SELECT COUNT(*)
+            FROM search_results r
+            JOIN listings l ON l.id = r.listing_id
+            WHERE r.params_hash = ? AND r.score > 0
+            """,
+            (key,),
+        ).fetchone()[0]
+
+        rows = conn.execute(
+            """
+            SELECT l.*, r.score
+            FROM search_results r
+            JOIN listings l ON l.id = r.listing_id
+            WHERE r.params_hash = ? AND r.rank >= ? AND r.rank < ? AND r.score > 0
+            ORDER BY r.rank
+            """,
+            (key, start, start + page_size),
+        ).fetchall()
+
+        return {
+            "items": [dict(r) for r in rows],
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "total_pages": (total + page_size - 1),
+        }
+    finally:
+        conn.close()
 
 
 def purge_expired():

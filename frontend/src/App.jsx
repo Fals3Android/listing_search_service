@@ -9,7 +9,7 @@ function Listings({ listings }) {
     <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
       {listings.map((l) => (
         <li key={l.id} style={{ marginBottom: '1rem' }}>
-          <strong>{l.address}</strong> — <em>{l.city}, {l.state} {l.zip}</em>
+          <strong>{l.address}</strong> — <em>{l.city}, {l.state} {l.zip} - lat: {l.latitude} lng: {l.longitude}</em>
           <br />
           Price: ${l.price.toLocaleString()} | {l.bedrooms}br / {l.bathrooms}ba | {l.sqft} sqft
           <br />
@@ -129,6 +129,30 @@ function FiltersBar({ filters, onChange, onClear }) {
       </select>
       <input
         type="text"
+        name="lat"
+        placeholder="Latitude"
+        value={filters.lat}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
+      <input
+        type="text"
+        name="lng"
+        placeholder="Longitude"
+        value={filters.lng}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
+      <input
+        type="text"
+        name="radius_miles"
+        placeholder="Radius Miles"
+        value={filters.radius_miles}
+        onChange={handleChange}
+        style={{ padding: '0.5rem' }}
+      />
+      <input
+        type="text"
         name="state"
         placeholder="State"
         value={filters.state}
@@ -193,6 +217,9 @@ function App() {
     zip: '',
     q: '',
     status: '',
+    lat: '',
+    lng: '',
+    radius_miles: ''
   });
   const [debouncedFilters] = useDebounce(filters, 300);
 
@@ -284,7 +311,10 @@ function App() {
                 state: '', 
                 zip: '', 
                 q: '',
-                status: ''
+                status: '',
+                lat: '',
+                lng: '',
+                radius_miles: ''
               }
             )}
           />

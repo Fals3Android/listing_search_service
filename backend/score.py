@@ -25,7 +25,10 @@ def score_listings(params, data):
         "city": params.city,
         "zip": params.zip,
         "status": params.status,
-        "q": params.q
+        "q": params.q,
+        "lat": params.lat,
+        "lng": params.lng,
+        "radius_miles": params.radius_miles
     }
     key = cache_key(param_dict)
     now = time.time()
@@ -35,14 +38,7 @@ def score_listings(params, data):
     if row:
         return key, row[1]
 
-    params_to_grade = []
     as_of = now
-    
-    if len(params_to_grade) == 0:
-        update_cache_results(key, as_of, data.get("listings"), data.get("total"))
-        return key, data.get("total")
-
-    
     ranked = rank_listings(param_dict, data.get("listings"))
     ranked = sorted(ranked, key=lambda x: x["score"], reverse=True)
     update_cache_results(key, as_of, ranked, len(ranked))

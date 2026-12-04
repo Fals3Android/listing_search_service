@@ -28,10 +28,11 @@ async def get_listings(
 ):
     """Return listings filtered and scored by the supplied parameters.""" 
     filtered_listings = filter_listings(input)
-    key, total = score_listings(input, filtered_listings)
+    key, _ = score_listings(input, filtered_listings)
+    result = fetch_page(key, input.page, 25)
     return {
-        "listings": fetch_page(key, input.page, 25),
-        "total": total
+        "listings": result.get("items"),
+        "total": result.get("total")
     }
     
 
