@@ -22,6 +22,35 @@ function Listings({ listings }) {
   );
 }
 
+function priceOptions() {                                                                                                                                               
+  const opts = [];                                                                                                                                                
+  // 100k to 1M in 25k increments                                                                                                                                           
+  for (let val = 100_000; val <= 1_000_000; val += 25_000) {
+    opts.push(val);
+  }
+  // beyond 1M, larger intervals (250k up to 25M)
+  for (let val = 1_000_000 + 250_000; val <= 25_000_000; val += 250_000) {
+    opts.push(val);
+  }
+  return opts;
+}
+
+function sqftOptions() {                                                                                                                                               
+  const opts = [];                                                                                                                                       
+  for (let val = 1_000; val <= 8_000; val += 1_000) {
+    opts.push(val);
+  }
+  return opts;
+}
+
+function bedroomOptions() {
+  return [1, 2, 3, 4]
+}
+
+function bathroomOptions() {
+  return [1, 1.5, 2, 2.5, 3, 3.5, 4]
+}
+
 /**
  * FiltersBar
  * UI for filter inputs and clear button.
@@ -42,54 +71,60 @@ function FiltersBar({ filters, onChange, onClear }) {
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
       />
-      <input
-        type="number"
+      <select
         name="min_price"
-        placeholder="Min Price"
         value={filters.min_price}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
-      />
-      <input
-        type="number"
+      >
+         <option value="">Min Price</option>
+         {priceOptions().map((p) => (<option key={p} value={p}>{p >= 1000000 ? (p/1000000).toLocaleString() + 'M' : (p/1000).toLocaleString() + 'k'}</option>))}
+      </select>
+      <select
         name="max_price"
-        placeholder="Max Price"
         value={filters.max_price}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
-      />
-      <input
-        type="number"
+      >
+         <option value="">Max Price</option>
+         {priceOptions().map((p) => (<option key={p} value={p}>{p >= 1000000 ? (p/1000000).toLocaleString() + 'M' : (p/1000).toLocaleString() + 'k'}</option>))}
+      </select>
+      <select
         name="min_sqft"
-        placeholder="Min Sqft"
         value={filters.min_sqft}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
-      />
-      <input
-        type="number"
+      >
+         <option value="">Min Sqft</option>
+         {sqftOptions().map((p) => (<option key={p} value={p}>{p.toLocaleString() + "sqft"}</option>))}
+      </select>
+      <select
         name="max_sqft"
-        placeholder="Max Sqft"
         value={filters.max_sqft}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
-      />
-      <input
-        type="number"
+      >
+         <option value="">Max Sqft</option>
+         {sqftOptions().map((p) => (<option key={p} value={p}>{p.toLocaleString() + "sqft"}</option>))}
+      </select>
+      <select
         name="min_bedrooms"
-        placeholder="Min Bedrooms"
         value={filters.min_bedrooms}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
-      />
-      <input
-        type="number"
+      >
+         <option value="">Min Bedrooms</option>
+         {bedroomOptions().map((p) => (<option key={p} value={p}>{p.toLocaleString() + "br"}</option>))}
+      </select>
+      <select
         name="min_bathrooms"
-        placeholder="Min Bathrooms"
         value={filters.min_bathrooms}
         onChange={handleChange}
         style={{ padding: '0.5rem' }}
-      />
+      >
+         <option value="">Min Bathrooms</option>
+         {bathroomOptions().map((p) => (<option key={p} value={p}>{p.toLocaleString() + "br"}</option>))}
+      </select>
       <input
         type="text"
         name="state"
