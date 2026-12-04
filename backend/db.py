@@ -154,15 +154,26 @@ def filter_listings(
         params.append(input.status)
 
     where_clause = " AND ".join(conditions) if conditions else ""
-    sql = f"SELECT * FROM {TABLE_NAME}"
+
+    count_sql = f"SELECT COUNT(*) FROM {TABLE_NAME}"
     if where_clause:
-        sql += f" WHERE {where_clause}"
-    
+        count_sql += f" WHERE {where_clause}"
+    cur.execute(count_sql, tuple(params))
+    total = cur.fetchone()[0]
+
+
+    data_sql = f"SELECT * FROM {TABLE_NAME}"
+    if where_clause:
+        data_sql += f" WHERE {where_clause}"
     if input.page is not None and input.page > 0:
         offset = (input.page - 1) * PAGE_SIZE
-        sql += f" LIMIT {PAGE_SIZE} OFFSET {offset}"
+        data_sql += f" LIMIT {PAGE_SIZE} OFFSET {offset}"
 
-    cur.execute(sql, tuple(params))
+    cur.execute(data_sql, tuple(params))
     rows = cur.fetchall()
     conn.close()
-    return [dict(row) for row in rows]
+
+    return {
+        "total": total,
+        "listings": [dict(row) for row in rows]
+    }

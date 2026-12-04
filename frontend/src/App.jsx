@@ -1,46 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { useDebounce } from 'use-debounce';
 
-/**
- * Listings
- * Fetches listings using optional filter parameters and page number.
- */
-function Listings({ filters, page }) {
-  const [listings, setListings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    const params = new URLSearchParams();
-    Object.entries(filters).forEach(([k, v]) => {
-      if (v !== '' && v !== null && v !== undefined) params.append(k, v);
-    });
-    if (page && page > 0) params.append('page', page);
-    const url = params.toString() ? `/listings?${params.toString()}` : '/listings';
-    setLoading(true);
-    fetch(url)
-      .then(r => {
-        if (!r.ok) throw new Error('Network response was not ok');
-        return r.json();
-      })
-      .then(setListings)
-      .catch(setError)
-      .finally(() => setLoading(false));
-  }, [filters, page]);
-
-  if (loading) return <p>Loading listings…</p>;
-  if (error) return <p>Error loading listings: {error.message}</p>;
+/* ---------------------  Listings  --------------------- */
+function Listings({ listings }) {
+  if (!listings || listings.length === 0) return <p>No results found.</p>;
 
   return (
     <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-      {listings.map(l => (
+      {listings.map((l) => (
         <li key={l.id} style={{ marginBottom: '1rem' }}>
           <strong>{l.address}</strong> — <em>{l.city}, {l.state} {l.zip}</em>
           <br />
           Price: ${l.price.toLocaleString()} | {l.bedrooms}br / {l.bathrooms}ba | {l.sqft} sqft
           <br />
           <small>{l.description}</small>
-          <br/>
+          <br />
           <small>{l.status}</small>
         </li>
       ))}
@@ -166,21 +140,9 @@ function FiltersBar({ filters, onChange, onClear }) {
   );
 }
 
-/**
- * App
- * Handles health status, filters, pagination, and renders listings.
- */
+/* ---------------------  App  --------------------- */
 function App() {
-  /* Health status */
-  const [status, setStatus] = useState('loading...');
-  useEffect(() => {
-    fetch('/health')
-      .then(r => r.json())
-      .then(data => setStatus(data.status))
-      .catch(() => setStatus('error'));
-  }, []);
-
-  /* Filters state */
+  /* Filter state */
   const [filters, setFilters] = useState({
     address: '',
     minPrice: '',
@@ -198,23 +160,45 @@ function App() {
   const [debouncedFilters] = useDebounce(filters, 300);
 
   /* Pagination state */
+  const [totalListings, setTotalListings] = useState(0);
   const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [listingsData, setListingsData] = useState([]);
 
   /* Reset page to 1 when filters change */
   useEffect(() => setPage(1), [debouncedFilters]);
 
-  /* Pagination controls */
-  const handlePrev = () => setPage(p => Math.max(1, p - 1));
-  const handleNext = () => setPage(p => p + 1); // no total‑count check
+  /* Fetch listings whenever filters or page change */
+  useEffect(() => {
+    const params = new URLSearchParams();
+    Object.entries(debouncedFilters).forEach(([k, v]) => {
+      if (v !== '' && v !== null && v !== undefined) params.append(k, v);
+    });
+    if (page && page > 0) params.append('page', page);
+    const url = params.toString() ? `/listings?${params.toString()}` : '/listings';
+
+    fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error('Network response was not ok');
+        return r.json();
+      })
+      .then((data) => {
+        setListingsData(data.listings);
+        setTotalPages(Math.ceil(data.total / 25) || 1);
+        setTotalListings(data.total);
+      })
+      .catch((err) => console.error(err));
+  }, [debouncedFilters, page]);
+
+  const handlePrev = () => setPage((p) => Math.max(1, p - 1));
+  const handleNext = () => setPage((p) => p + 1);
 
   return (
     <div style={{ fontFamily: 'sans-serif', padding: '1rem' }}>
-      {/* <h1>Health Status: {status}</h1> */}
-
       <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
         {/* Listings column */}
         <div style={{ flex: 2, overflowY: 'auto', position: 'relative' }}>
-          <Listings filters={debouncedFilters} page={page} />
+          <Listings listings={listingsData} />
           {/* Sticky pagination controls */}
           <div
             style={{
@@ -237,11 +221,12 @@ function App() {
             </button>
             <button
               onClick={handleNext}
+              disabled={page >= totalPages}
               style={{ padding: '0.5rem 1rem', cursor: 'pointer' }}
             >
               Next
             </button>
-            <h4>Page {page}</h4>
+            <p>Page: {page} -  Total Pages: {totalPages} -  Total Listings: {totalListings}</p>
           </div>
         </div>
 
@@ -270,5 +255,6 @@ function App() {
     </div>
   );
 }
+
 
 export default App;
