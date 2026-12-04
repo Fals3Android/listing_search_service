@@ -16,6 +16,8 @@ function Listings({ listings }) {
           <small>{l.description}</small>
           <br />
           <small>{l.status}</small>
+          <br />
+          {l.score > 0 ? <large>{"\u2605"} Rating: {l.score}</large> : <></>}
         </li>
       ))}
     </ul>

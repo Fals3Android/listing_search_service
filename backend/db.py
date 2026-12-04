@@ -1,8 +1,10 @@
 # backend/db.py
 import json
 import sqlite3
+import hashlib
 from pathlib import Path
 from typing import List, Dict, Any
+from models.filter_listings import ListingFilters
 
 # --- Paths -----------------------------------------------------
 DB_PATH = Path(__file__).parent / "listing.db"
@@ -11,8 +13,7 @@ DATA_PATH = Path(__file__).parent / "data" / "sample_listings_heavy.json"
 # Table name
 TABLE_NAME = "listings"
 
-# Constants
-PAGE_SIZE = 25
+TTL_SECONDS = 600
 
 # ----------------------------------------------------------------
 # Helper functions
@@ -50,6 +51,32 @@ def init_db() -> None:
             status TEXT,
             description TEXT
         );
+        """
+    )
+    cur.execute(
+        f"""
+        CREATE TABLE IF NOT EXISTS search_cache (
+            params_hash TEXT PRIMARY KEY,
+            as_of       REAL NOT NULL,
+            total       INTEGER NOT NULL,
+            expires_at  REAL NOT NULL
+        );
+        """
+    )
+    cur.execute(
+        f"""
+        CREATE TABLE IF NOT EXISTS search_results (
+            params_hash TEXT NOT NULL,
+            rank        INTEGER NOT NULL,
+            score       INTEGER NOT NULL,
+            listing_id  INTEGER NOT NULL,
+            PRIMARY KEY (params_hash, rank)
+        ) WITHOUT ROWID;
+        """
+    )
+    cur.execute(
+        f"""
+        CREATE INDEX IF NOT EXISTS idx_cache_expires ON search_cache(expires_at);
         """
     )
     conn.commit()
@@ -106,9 +133,18 @@ def fetch_all_listings() -> List[Dict[str, Any]]:
     conn.close()
     return [dict(row) for row in rows]
 
+def check_cache(key, now):
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT total FROM search_cache WHERE params_hash=? AND expires_at>?",
+        (key, now),
+    ).fetchone()
+    if row:
+        return key, row["total"]
+
 
 def filter_listings(
-    input: FilterListings
+    input: ListingFilters
 ) -> List[Dict[str, Any]]:
     """Return listings filtered by the supplied parameters."""
     conn = get_connection()
@@ -119,27 +155,6 @@ def filter_listings(
     if input.address:
         conditions.append("lower(address) LIKE lower(?)")
         params.append(f"%{input.address}%")
-    if input.q:
-        conditions.append("lower(description) LIKE lower(?)")
-        params.append(f"%{input.q}%")
-    if input.min_price is not None:
-        conditions.append("price >= ?")
-        params.append(input.min_price)
-    if input.max_price is not None:
-        conditions.append("price <= ?")
-        params.append(input.max_price)
-    if input.min_sqft is not None:
-        conditions.append("sqft >= ?")
-        params.append(input.min_sqft)
-    if input.max_sqft is not None:
-        conditions.append("sqft <= ?")
-        params.append(input.max_sqft)
-    if input.min_bedrooms is not None:
-        conditions.append("bedrooms >= ?")
-        params.append(input.min_bedrooms)
-    if input.min_bathrooms is not None:
-        conditions.append("bathrooms >= ?")
-        params.append(input.min_bathrooms)
     if input.city:
         conditions.append("city = ?")
         params.append(input.city)
@@ -149,9 +164,6 @@ def filter_listings(
     if input.zip:
         conditions.append("zip = ?")
         params.append(input.zip)
-    if input.status:
-        conditions.append("status = ?")
-        params.append(input.status)
 
     where_clause = " AND ".join(conditions) if conditions else ""
 
@@ -165,9 +177,6 @@ def filter_listings(
     data_sql = f"SELECT * FROM {TABLE_NAME}"
     if where_clause:
         data_sql += f" WHERE {where_clause}"
-    if input.page is not None and input.page > 0:
-        offset = (input.page - 1) * PAGE_SIZE
-        data_sql += f" LIMIT {PAGE_SIZE} OFFSET {offset}"
 
     cur.execute(data_sql, tuple(params))
     rows = cur.fetchall()
@@ -177,3 +186,54 @@ def filter_listings(
         "total": total,
         "listings": [dict(row) for row in rows]
     }
+
+
+def cache_key(params: dict) -> str:
+    p = {k: v for k, v in params.items() if k not in ("page")}
+    if "lat" in p: p["lat"] = round(p["lat"], 3)
+    if "lng" in p: p["lng"] = round(p["lng"], 3)
+    if "q" in p: p["q"] = sorted(k.lower() for k in p["q"])
+    return hashlib.sha1(json.dumps(p, sort_keys=True).encode()).hexdigest()
+
+
+def update_cache_results(key, as_of, listings, totals):
+    conn = get_connection()
+    with conn:
+        conn.execute("DELETE FROM search_results WHERE params_hash=?", (key,))
+        conn.execute("DELETE FROM search_cache WHERE params_hash=?", (key,))
+        conn.executemany(
+            "INSERT INTO search_results VALUES (?,?,?,?)",
+            ((key, rank, record.get("score", -1), record.get("id")) for rank, record in enumerate(listings)),
+        )
+        conn.execute(
+            "INSERT INTO search_cache VALUES (?,?,?,?)",
+            (key, as_of, totals, as_of + TTL_SECONDS),
+        )
+
+
+def fetch_page(key: str, page: int, page_size: int):
+    conn = get_connection()
+    start = (page - 1) * page_size
+    rows = conn.execute(
+        """
+        SELECT l.*, r.score
+        FROM search_results r
+        JOIN listings l ON l.id = r.listing_id
+        WHERE r.params_hash = ? AND r.rank >= ? AND r.rank < ?
+        ORDER BY r.rank
+        """,
+        (key, start, start + page_size),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def purge_expired():
+    conn = get_connection()
+    now = time.time()
+    with conn:
+        conn.execute(
+            """DELETE FROM search_results WHERE params_hash IN
+               (SELECT params_hash FROM search_cache WHERE expires_at < ?)""",
+            (now,),
+        )
+        conn.execute("DELETE FROM search_cache WHERE expires_at < ?", (now,))

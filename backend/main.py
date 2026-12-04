@@ -4,8 +4,9 @@ from typing import Annotated
 from fastapi import FastAPI, Query
 
 # Import the helper functions
-from db import init_db, seed_data, filter_listings
-from models.filter_listings import FilterListings
+from db import init_db, seed_data, filter_listings, fetch_page
+from models.filter_listings import ListingParameters
+from score import score_listings
 
 app = FastAPI()
 
@@ -23,10 +24,16 @@ async def health():
 
 @app.get("/listings")
 async def get_listings(
-    input: Annotated[FilterListings, Query()]
+    input: Annotated[ListingParameters, Query()]
 ):
-    """Return listings filtered by the supplied parameters.""" 
-    return filter_listings(input)
+    """Return listings filtered and scored by the supplied parameters.""" 
+    filtered_listings = filter_listings(input)
+    key, total = score_listings(input, filtered_listings)
+    return {
+        "listings": fetch_page(key, input.page, 25),
+        "total": total
+    }
+    
 
 
 if __name__ == "__main__":
